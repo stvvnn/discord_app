@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat</title>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="/discord.css">
+
+  <!-- Socket.io -->
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body class="chat-page">
+
+<div class="servers">
+  <div class="server">💬</div>
+</div>
+
+<div class="channels">
+  <h3>CHATS</h3>
+
+  <% chats.forEach(c => { %>
+    <div
+      class="channel <%= c === chat ? 'active' : '' %>"
+      onclick="location.href='/chat/<%= c %>'">
+      # <%= c %>
+    </div>
+  <% }) %>
+
+  <form action="/create_chat" method="POST">
+    <input name="chat_name" placeholder="Nuevo chat" required>
+  </form>
+
+  <a href="/logout" class="logout">Logout</a>
+</div>
+
+<div class="chat">
+  <div class="chat-header">
+    # <%= chat %>
+
+    <form method="POST" action="/clear/<%= chat %>" style="margin-left:auto;">
+      <button class="clear-btn">🗑️</button>
+    </form>
+  </div>
+
+  <div class="messages" id="messages">
+    <% messages.forEach(m => { %>
+      <div class="message">
+        <b><%= m.user %></b>: <%= m.msg %>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="chat-input">
+    <input id="input" placeholder="Enviar mensaje">
+  </div>
+</div>
+
+<script>
+  // 🔹 VARIABLES DESDE EL SERVIDOR
+  const CHAT = "<%= chat %>";
+  const USER = "<%= user %>";
+
+  const socket = io();
+
+  // 🔹 Unirse al chat
+socket.on("connect", () => {
+  socket.emit("join", {
+    chat: CHAT,
+    user: USER
+  });
+});
+
+  const messages = document.getElementById("messages");
+  const input = document.getElementById("input");
+
+  // 🔹 Recibir mensajes nuevos
+  socket.on("chat_message", data => {
+    const div = document.createElement("div");
+    div.className = "message";
+    div.innerHTML = `<b>${data.user}</b>: ${data.msg}`;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  });
+
+  // 🔹 Enviar mensaje 
+  input.addEventListener("keypress", e => {
+    if (e.key === "Enter" && input.value.trim()) {
+      socket.emit("chat_message", {
+        msg: input.value,
+        chat: CHAT,
+        user: USER   // 
+      });
+      input.value = "";
+    }
+  });
+</script>
+
+</body>
+</html>
